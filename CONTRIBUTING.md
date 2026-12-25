@@ -40,6 +40,8 @@ The second file runs two API nodes behind a proxy, which shows hidden state earl
     uv run python bench/run.py users --project /tmp/shop
     bench/tpch.sh /tmp/shop 10
 
+`bench/reference_run.sh` rents two servers and runs all of these on them. It costs money.
+
 These need [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/). Numbers from a laptop are
 for finding problems. Only runs on the reference server are published.
 

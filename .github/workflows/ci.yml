@@ -66,7 +66,8 @@ jobs:
         run: |
           curl -sSfL -o /tmp/osv-scanner "https://github.com/google/osv-scanner/releases/download/v$OSV/osv-scanner_linux_amd64"
           chmod +x /tmp/osv-scanner
-          /tmp/osv-scanner scan source -L uv.lock -L template/requirements.txt \
+          # The files list every package already, and ours are not on PyPI to be looked up.
+          /tmp/osv-scanner scan source --no-resolve -L uv.lock -L template/requirements.txt \
             -L template/web/package-lock.json -L tests/browser/package-lock.json
 
   project:
