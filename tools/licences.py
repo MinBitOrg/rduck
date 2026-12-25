@@ -63,14 +63,15 @@ def python_licence(name: str) -> str:
         info = metadata.metadata(name)
     except metadata.PackageNotFoundError:
         return "not installed"
-    if info.get("License-Expression"):
-        return str(info["License-Expression"])
+    # `info[...]` warns about fields that are missing, and `get_all` does not.
+    if expression := info.get_all("License-Expression"):
+        return str(expression[0])
     classifiers = [
         c.rpartition(" :: ")[2]
         for c in info.get_all("Classifier") or []
         if c.startswith("License ::") and not c.endswith("OSI Approved")
     ]
-    stated = classifiers or [str(info.get("License") or "").strip().partition("\n")[0]]
+    stated = classifiers or ["".join(info.get_all("License") or []).strip().partition("\n")[0]]
     return " AND ".join(NAMES.get(s.lower(), s) for s in stated) or "unknown"
 
 
