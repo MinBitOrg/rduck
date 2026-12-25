@@ -1,0 +1,27 @@
+[project]
+name = "rattleduck"
+version = "0.1.0"
+description = "Data apps that write back, on a lakehouse you own"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+  "rattleduck-api==0.1.0",
+  "rattleduck-core==0.1.0",
+  "typer==0.29.5",
+]
+
+[project.urls]
+Repository = "https://github.com/MinBitOrg/rduck"
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rattleduck_cli"]
+
+# Adds the template. An editable install reads it from the repository instead.
+[tool.hatch.build.targets.wheel.hooks.custom]
+
+[project.scripts]
+rduck = "rattleduck_cli.main:main"

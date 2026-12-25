@@ -1,0 +1,11 @@
+sources:
+  - name: raw
+    database: lake
+    schema: raw
+    description: Source tables, as they arrived.
+    tables:
+      - name: sales
+        description: One row per sales line.
+        columns:
+          - name: line_id
+            data_tests: [not_null, unique]

@@ -1,0 +1,82 @@
+[project]
+name = "rattleduck-workspace"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["rattleduck", "rattleduck-api", "rattleduck-core"]
+
+[dependency-groups]
+dev = [
+  "coverage==7.18.0",
+  "dbt-core==1.12.8",
+  "dbt-duckdb==1.12.0",
+  "httpx==0.29.0",
+  "hypothesis==6.179.0",
+  "mypy==2.5.0",
+  "pytest==9.2.0",
+  "pytest-asyncio==1.5.0",
+  "pytest-cov==7.1.0",
+  "ruff==0.17.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+rattleduck = { workspace = true }
+rattleduck-api = { workspace = true }
+rattleduck-core = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "ASYNC", "RUF", "PT", "C4"]
+# S608: table and column names come from constants in code. Values are always parameters.
+ignore = ["S608"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["rattleduck_core", "rattleduck_api", "rattleduck_cli", "app"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "typer.Option", "typer.Argument"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S"]
+"tests/**" = ["S"]
+"conftest.py" = ["S"]
+"bench/**" = ["S"]
+"tools/**" = ["S"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["asyncpg.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["packages", "tests"]
+addopts = "--strict-markers --import-mode=importlib"
+markers = [
+  "req(*ids): the requirements in docs/design/03-requirements.md that a test checks",
+  "stack: needs a running stack started by tools/e2e.py",
+]
+
+[tool.coverage.run]
+source_pkgs = ["rattleduck_core", "rattleduck_api", "rattleduck_cli"]
+branch = false
+concurrency = ["thread"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:", "raise AssertionError"]

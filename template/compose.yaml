@@ -1,0 +1,87 @@
+# Start with `rduck up`, or `docker compose up --build`.
+name: my-project
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run "rduck up" to create .env}
+      RDUCK_APP_DB_PASSWORD: ${RDUCK_APP_DB_PASSWORD}
+      RDUCK_LAKE_DB_PASSWORD: ${RDUCK_LAKE_DB_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./deploy/create-databases.sh:/docker-entrypoint-initdb.d/create-databases.sh:ro
+    networks: [data]
+    healthcheck:
+      # Over TCP, because the server accepts only local connections while it is being set up.
+      test: ["CMD", "pg_isready", "--host", "127.0.0.1", "--username", "postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    restart: unless-stopped
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.59
+    command: ["mini", "-dir=/data", "-ip=seaweedfs", "-ip.bind=0.0.0.0", "-bucket=lake", "-admin.ui=false", "-webdav=false"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${RDUCK_S3_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${RDUCK_S3_SECRET}
+    volumes:
+      - seaweedfs:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    restart: unless-stopped
+
+  # Prepares the databases and the lake, then stops. Later starts skip what is done.
+  setup:
+    build: .
+    image: my-project-app
+    command: ["rduck", "job", "setup"]
+    environment:
+      RDUCK_PROFILE: ${RDUCK_PROFILE:-development}
+      RDUCK_APP_DB_PASSWORD: ${RDUCK_APP_DB_PASSWORD}
+      RDUCK_LAKE_DB_PASSWORD: ${RDUCK_LAKE_DB_PASSWORD}
+      RDUCK_S3_KEY_ID: ${RDUCK_S3_KEY_ID}
+      RDUCK_S3_SECRET: ${RDUCK_S3_SECRET}
+      RDUCK_DEMO_PASSWORD: ${RDUCK_DEMO_PASSWORD:-}
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
+
+  # Keeps no state, so you can run several copies.
+  api:
+    image: my-project-app
+    environment:
+      RDUCK_PROFILE: ${RDUCK_PROFILE:-development}
+      RDUCK_APP_DB_PASSWORD: ${RDUCK_APP_DB_PASSWORD}
+    ports:
+      # Only reachable from this machine. There is no TLS yet.
+      - "127.0.0.1:${RDUCK_PORT:-8000}:8000"
+    networks: [data, web]
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+      start_interval: 1s
+    restart: unless-stopped
+
+networks:
+  # No way in or out: the databases, the lake and the jobs never need the internet.
+  data:
+    internal: true
+  web:
+
+volumes:
+  postgres:
+  seaweedfs:

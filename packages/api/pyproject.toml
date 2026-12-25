@@ -1,0 +1,24 @@
+[project]
+name = "rattleduck-api"
+version = "0.1.0"
+description = "Login, permissions and HTTP building blocks for RattleDuck apps"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+  "argon2-cffi==25.1.0",
+  "fastapi==0.168.5",
+  "httptools==0.9.0",
+  "rattleduck-core==0.1.0",
+  "uvicorn==0.58.0",
+  "uvloop==0.24.0",
+]
+
+[project.urls]
+Repository = "https://github.com/MinBitOrg/rduck"
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rattleduck_api"]

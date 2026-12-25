@@ -1,0 +1,35 @@
+# The one config file of this project. It holds no secrets: those are in .env on your machine,
+# and in environment variables on a server. RDUCK_PROFILE selects a profile.
+
+[project]
+name = "my-project"
+
+# The generated example data. Changing it has no effect on a project that has started before.
+[data]
+size = "dev"
+seed = 2026
+
+[setup]
+migrations = "migrations"
+dbt = "dbt"
+checks = "checks"
+seed = "app.seed:fill"
+
+# After each dbt build, these lake tables are copied to PostgreSQL for the grid.
+[[copy_tables]]
+source = "analytics.monthly_sales"
+target = "app.monthly_sales"
+columns = ["store_id", "category_id", "month", "revenue"]
+
+[profile.development]
+secure_cookies = false
+demo_users = true
+postgres = { host = "postgres" }
+storage = { endpoint = "seaweedfs:8333" }
+
+# Running on a server is supported from release 0.4, which adds TLS and backups.
+[profile.production]
+secure_cookies = true
+demo_users = false
+postgres = { host = "postgres" }
+storage = { endpoint = "seaweedfs:8333" }
