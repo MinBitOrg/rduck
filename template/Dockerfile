@@ -19,7 +19,9 @@ RUN uv venv /opt/venv \
       --find-links /build/vendor -r /build/requirements.txt
 
 FROM ${PYTHON_IMAGE}
-RUN useradd --create-home --uid 10001 rduck
+# Nothing is installed when the image runs, and pip brings its own old copies of other packages.
+RUN pip uninstall --yes --quiet --root-user-action=ignore pip \
+ && useradd --create-home --uid 10001 rduck
 COPY --from=python /opt/venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
