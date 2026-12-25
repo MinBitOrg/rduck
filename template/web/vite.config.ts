@@ -24,7 +24,11 @@ export default defineConfig({
   plugins: [react(), swaggerFiles()],
   server: {
     // `npm run dev` shows changes at once and uses the API of the running project.
-    proxy: { "/api": "http://localhost:8000", "/swagger": "http://localhost:8000" },
+    // The API refuses writes from other sites, so it must see the host that the browser uses.
+    proxy: {
+      "/api": { target: "http://localhost:8000", changeOrigin: false },
+      "/swagger": { target: "http://localhost:8000", changeOrigin: false },
+    },
   },
   test: { environment: "jsdom" },
 });

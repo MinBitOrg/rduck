@@ -327,7 +327,7 @@ export interface components {
             version: number;
             /**
              * Actual
-             * @description Sales in this month. Empty if there are none yet
+             * @description Sales in this month, empty if not loaded yet
              */
             actual: string | null;
         };

@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_LOCKED: "1"
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest -n 4 --cov
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run: { working-directory: template/web }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm, cache-dependency-path: template/web/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: The generated client is up to date
+        run: npm run generate && git diff --exit-code
+
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GITLEAKS: 8.30.1
+      OSV: 2.4.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Licences are approved, and the list is up to date
+        run: uv sync && uv run python tools/licences.py --write && git diff --exit-code
+      - name: No secrets in the history
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS/gitleaks_${GITLEAKS}_linux_x64.tar.gz" | tar xz -C /tmp gitleaks
+          /tmp/gitleaks git --redact --no-banner .
+      - name: No known vulnerabilities in the lock files
+        run: |
+          curl -sSfL -o /tmp/osv-scanner "https://github.com/google/osv-scanner/releases/download/v$OSV/osv-scanner_linux_amd64"
+          chmod +x /tmp/osv-scanner
+          /tmp/osv-scanner scan source -L uv.lock -L template/requirements.txt \
+            -L template/web/package-lock.json -L tests/browser/package-lock.json
+
+  project:
+    name: new project
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_FILE: compose.yaml:${{ github.workspace }}/tests/stack/two-nodes.yaml
+      RDUCK_PROJECT: ${{ github.workspace }}/../shop
+      K6: 2.4.0
+      TRIVY: 0.77.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: uv sync
+      - name: Create and start a project
+        run: tools/new_project.sh "$RDUCK_PROJECT"
+      - name: Kill servers while people save
+        run: uv run pytest -s tests/stack
+      - name: Conflicting writers, short version
+        run: |
+          curl -sSfL "https://github.com/grafana/k6/releases/download/v$K6/k6-v$K6-linux-amd64.tar.gz" | tar xz -C /tmp --strip 1
+          uv run python bench/run.py conflict --project "$RDUCK_PROJECT" --k6 /tmp/k6 --seconds 10
+      - name: Use the app in a browser
+        working-directory: tests/browser
+        run: npm ci && npx playwright install --with-deps chromium && npx playwright test --trace off
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with: { name: browser, path: tests/browser/test-results }
+      - name: Memory, image sizes and cold start
+        run: uv run python tools/efficiency.py "$RDUCK_PROJECT" 30 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: No known serious vulnerabilities in the image
+        run: |
+          curl -sSfL "https://github.com/aquasecurity/trivy/releases/download/v$TRIVY/trivy_${TRIVY}_Linux-64bit.tar.gz" | tar xz -C /tmp trivy
+          /tmp/trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 shop-app
+      - name: Logs
+        if: failure()
+        run: cd "$RDUCK_PROJECT" && docker compose ps -a && docker compose logs --tail 100

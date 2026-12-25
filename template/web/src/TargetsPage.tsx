@@ -207,12 +207,14 @@ export function TargetsPage() {
             }
           />
         )}
-        {store && selectedCell && (
+        {store && selectedCell ? (
           <CellPanel
             storeId={store.id}
             cell={selectedCell}
             label={describe({ storeId: store.id, cell: selectedCell })}
           />
+        ) : (
+          <aside className="empty">Select a target to see who changed it.</aside>
         )}
       </div>
 

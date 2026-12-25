@@ -9,7 +9,6 @@ from __future__ import annotations
 import asyncio
 import os
 import subprocess
-import sys
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
@@ -28,7 +27,6 @@ from rattleduck_core.config import Secrets, Settings, read_config
 
 ROOT = Path(__file__).parent
 TEMPLATE = ROOT / "template"
-sys.path.insert(0, str(TEMPLATE))
 
 POSTGRES_IMAGE = "postgres:18.7-alpine"
 PASSWORD = "correct horse battery"

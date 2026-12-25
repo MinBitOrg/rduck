@@ -19,7 +19,7 @@ rduck:
           url_style: path
           use_ssl: false
       attach:
-        - path: "ducklake:postgres:host={{ env_var('RDUCK_LAKE_DB_HOST', 'postgres') }} dbname=lake user=lake password={{ env_var('RDUCK_LAKE_DB_PASSWORD') }}"
+        - path: "ducklake:postgres:host={{ env_var('RDUCK_LAKE_DB_HOST', 'postgres') }} port={{ env_var('RDUCK_LAKE_DB_PORT', '5432') }} dbname=lake user=lake password={{ env_var('RDUCK_LAKE_DB_PASSWORD') }}"
           alias: lake
           options:
             data_path: "s3://lake/"

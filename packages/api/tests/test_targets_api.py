@@ -135,6 +135,9 @@ async def test_the_grid_shows_actuals_beside_targets(clients: Clients) -> None:
         "actual": "900.50",
     }
     assert cells[1]["actual"] is None
+    # Category 2 sold nothing in January, which is known: the month has been loaded.
+    assert cells[3]["month"] == "2026-01-01"
+    assert float(cells[3]["actual"]) == 0
     assert (await client.get("/api/targets?store_id=1&year=2025")).json() == []
 
 

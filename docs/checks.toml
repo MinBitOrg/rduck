@@ -1,0 +1,23 @@
+# How requirements are checked when no Python test does it. `tests/test_requirements.py` reads this
+# and fails if a requirement of the current release has neither a test nor a line here.
+
+release = "0.1"
+
+[automated]
+"OWN-3" = "tools/licences.py lists every licence and refuses one that is not approved. The images are listed there by hand."
+"QUA-3" = "CI job `scan`: OSV-Scanner on the lock files and Trivy on the images"
+"QUA-4" = "CI job `python`: coverage.py fails below 85%"
+"QUA-5" = "CI jobs `python` and `web`: ruff, strict mypy, tsc and ESLint, on the packages and the template"
+"QUA-6" = "CI job `scan`: tools/licences.py"
+"P-3" = "CI job `project` runs a short version of bench/run.py conflict. Nightly runs the full minute for each number of writers"
+"EFF-1" = "tools/efficiency.py, CI job `project`. A target, not a gate"
+"EFF-2" = "tools/efficiency.py, CI job `project`. A target, not a gate"
+"EFF-3" = "tools/efficiency.py, CI job `project`. A target, not a gate"
+
+[manual]
+"DX-1" = "macOS at each release: GitHub's macOS runners cannot run the containers. Linux is automated"
+"P-4" = "Someone other than the author follows the README with a stopwatch at each release. CI times the machine's part"
+"QUA-2" = "At each release: the results of the reference server are in bench/results, with settings"
+"S-1" = "At each release: bench/run.py users, on the reference server"
+"S-2" = "At each release: bench/run.py writes, on the reference server"
+"S-4" = "At each release: bench/tpch.sh with scale 10, on the reference server"

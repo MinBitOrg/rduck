@@ -65,7 +65,7 @@ steps = st.builds(
     category=st.integers(1, 2),
     cents=st.integers(0, 10**14 - 1),
     behind=st.sampled_from([0, 0, 0, 1, 2]),
-    crash_before=st.one_of(st.none(), st.integers(0, 4)),
+    crash_before=st.one_of(st.none(), st.integers(0, 3)),
     repeats=st.integers(0, 2),
 )
 

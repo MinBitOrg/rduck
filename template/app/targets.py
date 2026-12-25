@@ -76,7 +76,7 @@ class Cell(BaseModel):
     month: date
     amount: Decimal
     version: int
-    actual: Decimal | None = Field(description="Sales in this month. Empty if there are none yet")
+    actual: Decimal | None = Field(description="Sales in this month, empty if not loaded yet")
 
 
 class HistoryItem(BaseModel):
@@ -110,7 +110,10 @@ async def list_targets(
 ) -> list[Cell]:
     """One store's targets for a year, with actual sales beside them."""
     rows = await conn.fetch(
-        "select t.category_id, t.month, t.amount, t.version, s.revenue as actual"
+        # No sales in a month that has been loaded means zero, and not "unknown".
+        "select t.category_id, t.month, t.amount, t.version,"
+        " case when t.month <= (select max(month) from app.monthly_sales)"
+        " then coalesce(s.revenue, 0) end as actual"
         " from app.target t"
         " left join app.monthly_sales s using (store_id, category_id, month)"
         " where t.store_id = $1 and t.month >= $2 and t.month < $3"

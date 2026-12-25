@@ -177,15 +177,15 @@ def job_build() -> None:
 @app.command()
 def check(
     responses: Annotated[
-        Path | None,
-        typer.Option(help="JSON file with the ids that clients got, to compare with the data."),
+        typer.FileText | None,
+        typer.Option(help="JSON with the ids that clients got, to compare. Use - for stdin."),
     ] = None,
 ) -> None:
     """Check that no edit was lost. Exits with 1 if a rule is broken."""
 
     async def work() -> None:
         settings = load_settings()
-        told = json.loads(responses.read_text()) if responses else {}
+        told = json.load(responses) if responses else {}
         async with _database() as conn:
             tables = await checker.find_tables(conn)
             found = await checker.check(

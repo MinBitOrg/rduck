@@ -26,7 +26,8 @@ export function App() {
     return (
       <Login
         onLogin={(user) => {
-          queries.clear(); // the previous person's data
+          // Forget what the previous person loaded.
+          queries.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
           queries.setQueryData(["me"], user);
         }}
       />

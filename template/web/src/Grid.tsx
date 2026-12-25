@@ -34,6 +34,7 @@ const MOVES: Record<string, [number, number] | undefined> = {
 export function Grid(props: Props) {
   const { categories, cells, months, canEdit, saving, selected, onSelect, onSave } = props;
   const body = useRef<HTMLTableSectionElement>(null);
+  const wasSelected = useRef(false);
   const [editing, setEditing] = useState<{ cell: Cell; start?: string } | null>(null);
 
   const focusCell = (row: number, column: number) => {
@@ -110,9 +111,16 @@ export function Grid(props: Props) {
                       onFocus={() => {
                         onSelect(key);
                       }}
-                      onClick={() => {
-                        // The first click selects, the second one edits.
-                        if (canEdit && selected === key && !pending) setEditing({ cell });
+                      onMouseDown={() => {
+                        // Checked here, because the focus that follows already selects the cell.
+                        wasSelected.current = selected === key;
+                      }}
+                      onClick={(event) => {
+                        // The first click selects, the second one edits. Enter edits at once.
+                        const byKeyboard = event.detail === 0;
+                        if (canEdit && !pending && (byKeyboard || wasSelected.current)) {
+                          setEditing({ cell });
+                        }
                       }}
                       onKeyDown={(event) => {
                         if (!pending) onKeyDown(event, cell, row, column);
