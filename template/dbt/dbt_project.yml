@@ -1,0 +1,14 @@
+name: store_targets
+version: "1.0.0"
+config-version: 2
+profile: rduck
+
+model-paths: ["models"]
+
+flags:
+  send_anonymous_usage_stats: false
+  use_colors: false
+
+models:
+  store_targets:
+    +materialized: table

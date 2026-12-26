@@ -1,0 +1,25 @@
+# Plain `dbt build` works in this directory, as long as the variables below are set.
+# The defaults match rduck.toml.
+rduck:
+  target: lake
+  outputs:
+    lake:
+      type: duckdb
+      path: ":memory:"
+      database: lake
+      schema: analytics
+      threads: 4
+      extensions: [httpfs, postgres_scanner, ducklake]
+      secrets:
+        - type: s3
+          key_id: "{{ env_var('RDUCK_S3_KEY_ID') }}"
+          secret: "{{ env_var('RDUCK_S3_SECRET') }}"
+          endpoint: "{{ env_var('RDUCK_S3_ENDPOINT', 'seaweedfs:8333') }}"
+          region: us-east-1
+          url_style: path
+          use_ssl: false
+      attach:
+        - path: "ducklake:postgres:host={{ env_var('RDUCK_LAKE_DB_HOST', 'postgres') }} port={{ env_var('RDUCK_LAKE_DB_PORT', '5432') }} dbname=lake user=lake password={{ env_var('RDUCK_LAKE_DB_PASSWORD') }}"
+          alias: lake
+          options:
+            data_path: "s3://lake/"

@@ -1,0 +1,53 @@
+# Longer versions of the tests about losing edits, for correctness and not for speed.
+name: Nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_LOCKED: "1"
+
+jobs:
+  new-commits:
+    runs-on: ubuntu-24.04
+    outputs:
+      found: ${{ steps.look.outputs.found }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: look
+        run: |
+          recent=$(git log -1 --since="25 hours ago" --format=%h)
+          if [ -n "$recent" ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  no-lost-edits:
+    needs: new-commits
+    if: needs.new-commits.outputs.found == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      COMPOSE_FILE: compose.yaml:${{ github.workspace }}/tests/stack/two-nodes.yaml
+      RDUCK_PROJECT: ${{ github.workspace }}/../shop
+      RDUCK_FAULT_SECONDS: "600"
+      K6: 2.4.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync
+      - run: tools/new_project.sh "$RDUCK_PROJECT"
+      - name: Kill servers for ten minutes while people save
+        run: uv run pytest -s tests/stack/test_faults.py
+      - name: Conflicting writers (P-3)
+        run: |
+          curl -sSfL "https://github.com/grafana/k6/releases/download/v$K6/k6-v$K6-linux-amd64.tar.gz" | tar xz -C /tmp --strip 1
+          uv run python bench/run.py conflict --project "$RDUCK_PROJECT" --k6 /tmp/k6 --out conflict.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: conflict, path: conflict.json }

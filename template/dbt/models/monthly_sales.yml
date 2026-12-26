@@ -1,0 +1,17 @@
+models:
+  - name: monthly_sales
+    description: Sales per store, category and month. The grid shows them beside the targets.
+    columns:
+      - name: store_id
+        data_tests: [not_null]
+      - name: category_id
+        data_tests: [not_null]
+      - name: month
+        description: The first day of the month.
+        data_tests: [not_null]
+      - name: revenue
+        description: Quantity times unit price, in euros.
+        data_tests: [not_null]
+      - name: quantity
+        description: Units sold.
+        data_tests: [not_null]
