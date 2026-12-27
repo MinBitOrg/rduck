@@ -53,9 +53,8 @@ on() { ssh -n "${options[@]}" "root@$1" "$2"; }
 
 fetch_results() {
   [ -n "$load" ] || return 0
-  mkdir -p "$results"
-  scp -q -r "${options[@]}" "root@$load:/root/results/." "root@$load:/root/progress.txt" \
-    "$results/" && echo "Results are in $results"
+  mkdir -p "$here/results"
+  scp -q -r "${options[@]}" "root@$load:/root/results" "$results" && echo "Results are in $results"
 }
 
 clean_up() {
@@ -124,12 +123,13 @@ on "$load" "set -e
   curl -fsSL https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.tar.gz \
     | tar xz -C /usr/local/bin --strip 1
   # It runs on its own, so a short loss of this connection does no harm.
-  nohup /root/rduck/bench/measure.sh $private /root/results > /root/progress.txt 2>&1 < /dev/null &"
+  mkdir -p /root/results
+  nohup /root/rduck/bench/measure.sh $private /root/results > /root/results/progress.txt 2>&1 < /dev/null &"
 
 shown=0
 while true; do
   sleep 20
-  progress=$(on "$load" "cat /root/progress.txt; pgrep -f [b]ench/measure.sh >/dev/null || echo Ended" \
+  progress=$(on "$load" "cat /root/results/progress.txt; pgrep -f [b]ench/measure.sh >/dev/null || echo Ended" \
     2>/dev/null) || continue
   tail -n "+$((shown + 1))" <<< "$progress"
   shown=$(wc -l <<< "$progress")
