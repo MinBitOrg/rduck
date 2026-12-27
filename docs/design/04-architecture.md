@@ -66,6 +66,7 @@ We learned these from two 5-minute runs that failed their latency limits.
 2. **Keep old lake files longer than the longest query.** Deleting them after 5 seconds broke 7 running dashboards. 10 minutes worked. The final value should exceed the gateway's query time limit.
 3. **Open a small, fixed set of gateway connections when the API starts.** Each login costs about 0.4 seconds, and many at once overloaded the gateway.
 4. **Compact halfway between two flushes.** Found on 27 December 2026: when both jobs started in the same second, the flush won every time, and compaction never finished its first step.
+5. **The flush must never replace a newer version with an older one.** Transaction ids don't follow the order of the versions, so an older version can arrive in a later batch. The merge compares versions.
 
 ## Decision 2: gateway (ADR-0008)
 

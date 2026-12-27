@@ -41,7 +41,10 @@ while True:
                 " from batch group by all) s"
                 " on t.store_id = s.store_id and t.category_id = s.category_id"
                 " and t.month = s.month"
-                " when matched then update set amount = s.amount, version = s.version"
+                # Transaction ids don't follow the order of the versions, so an older version can
+                # arrive in a later batch.
+                " when matched and s.version > t.version then update"
+                " set amount = s.amount, version = s.version"
                 " when not matched then insert"
                 " values (s.store_id, s.category_id, s.month, s.amount, s.version)"
             )

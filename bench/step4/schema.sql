@@ -47,6 +47,7 @@ create function save_cell(
 ) returns table (status int, body jsonb) language plpgsql as $$
 declare st int; b jsonb; oh text; cv bigint; ca numeric;
 begin
+  pa := round(pa, 2); -- answer with what is stored
   insert into idem (key, req_hash) values (k, h) on conflict do nothing;
   if not found then
     select i.req_hash, i.status, i.body into oh, st, b from idem i where key = k;

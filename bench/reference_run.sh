@@ -54,7 +54,19 @@ on() { ssh -n "${options[@]}" "root@$1" "$2"; }
 fetch_results() {
   [ -n "$load" ] || return 0
   mkdir -p "$here/results"
-  scp -q -r "${options[@]}" "root@$load:/root/results" "$results" && echo "Results are in $results"
+  scp -q -r "${options[@]}" "root@$load:/root/results" "$results" &
+  local copy=$!
+  # A stuck copy must not keep the servers. macOS has no `timeout` command.
+  for _ in $(seq "${COPY_SECONDS:-180}"); do
+    kill -0 "$copy" 2>/dev/null || break
+    sleep 1
+  done
+  kill -KILL "$copy" 2>/dev/null || true
+  if wait "$copy"; then
+    echo "Results are in $results"
+  else
+    echo "The results could not be copied completely" >&2
+  fi
 }
 
 clean_up() {

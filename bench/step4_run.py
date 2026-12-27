@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import threading
 from datetime import UTC, datetime
@@ -112,15 +113,19 @@ def measure(host: Host, args: argparse.Namespace) -> dict[str, Any]:
         options = [part for name, value in settings.items() for part in ("-e", f"{name}={value}")]
         usage.start()
         probe.start()
-        subprocess.run(
+        load = subprocess.run(
             [args.k6, "run", "--quiet", "--no-usage-report", "--summary-export", str(summary),
              *options, str(HERE / "load.js")],
-            check=True, stdout=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
             env={**os.environ, "SSL_CERT_FILE": str(authority)},
         )  # fmt: skip
+        if load.returncode != 0:
+            host.run("docker", "compose", "exec", "-T", "flush", "touch", "/tmp/stop-probe")
+        probe.join()
+        used = usage.stop()
+        if load.returncode != 0:
+            raise SystemExit(f"k6 failed with {load.returncode}")
         metrics = json.loads(summary.read_text())["metrics"]
-    probe.join()
-    used = usage.stop()
     after = json.loads(python(host, "check.py"))
 
     def count(name: str) -> int:
@@ -179,7 +184,11 @@ def judge(result: dict[str, Any]) -> list[str]:
                     problems.append(f"{kind} {percentile} is {times[percentile]} ms, window {name}")
     if result["lake_delay_seconds"]["max"] > LAKE_DELAY:
         problems.append(f"the lake was {result['lake_delay_seconds']['max']} s behind")
-    edits = result["edits"]
+    return problems + lost_edits(result["edits"])
+
+
+def lost_edits(edits: dict[str, int]) -> list[str]:
+    problems = []
     if edits["accepted"] != edits["stored"]:
         problems.append(f"{edits['accepted']} edits accepted, but {edits['stored']} stored")
     problems += [
@@ -215,6 +224,9 @@ def main() -> None:
         k: v for k, v in result["lake_delay_seconds"].items() if k != "all"
     }
     print(json.dumps(shown, indent=2))
+    # Going past a time limit is a result. A lost edit is a failure.
+    if lost_edits(result["edits"]):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -11,10 +11,13 @@ product itself runs the P-2 load.
 
 | Connection | Protected by |
 | --- | --- |
-| Load generator to API | TLS |
-| API to gateway | TLS with a certificate on both sides |
+| Load generator to API | TLS up to the proxy, on the same machine as the API |
+| API to gateway | TLS with a certificate on both sides, between two listeners in the proxy |
 | API, flush job and compaction to PostgreSQL | TLS |
-| Anything to the storage server | Nothing: its traffic stays inside the machine |
+| Services to the proxy, and to the storage server | Nothing: this traffic stays inside the machine |
+
+One proxy plays both ends of the gateway connection. That measures the cost of the encryption, but
+it would not protect a gateway on another machine.
 
 Every request looks up its session and the user's rights in PostgreSQL, as the product does.
 

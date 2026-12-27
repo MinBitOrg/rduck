@@ -6,6 +6,10 @@ if [ ! -f .env ]; then
   umask 077
   printf 'PASSWORD=%s\nADDRESS=%s\nSALES_ROWS=%s\n' \
     "$(openssl rand -hex 16)" "${1:-127.0.0.1}" "${SALES_ROWS:-60000000}" > .env
+elif [ -n "${1:-}" ] && ! grep -qx "ADDRESS=$1" .env; then
+  echo "This runs on another address. Remove it first, in $PWD:" >&2
+  echo "  docker compose down --volumes && rm .env" >&2
+  exit 1
 fi
 docker compose build --quiet certs
 docker compose up --detach --quiet-pull
