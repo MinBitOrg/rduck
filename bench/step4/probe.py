@@ -13,7 +13,6 @@ CELL = "/targets/200/0/2024-01-01"  # no other load touches store 200
 GIVE_UP = 120
 STOP = Path("/tmp/stop-probe")  # step4_run.py creates it when the load has failed
 
-STOP.unlink(missing_ok=True)
 conn = lake(threads=1, memory="500MB")
 end = time.monotonic() + float(sys.argv[1])
 delays: list[float] = []

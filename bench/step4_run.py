@@ -111,20 +111,24 @@ def measure(host: Host, args: argparse.Namespace) -> dict[str, Any]:
             "FIRST_WRITE": str(before["saved"]), "RATES": json.dumps(rates),
         }  # fmt: skip
         options = [part for name, value in settings.items() for part in ("-e", f"{name}={value}")]
+        in_flush = ("docker", "compose", "exec", "-T", "flush")
+        host.run(*in_flush, "rm", "-f", "/tmp/stop-probe")
         usage.start()
         probe.start()
-        load = subprocess.run(
-            [args.k6, "run", "--quiet", "--no-usage-report", "--summary-export", str(summary),
-             *options, str(HERE / "load.js")],
-            stdout=subprocess.DEVNULL,
-            env={**os.environ, "SSL_CERT_FILE": str(authority)},
-        )  # fmt: skip
-        if load.returncode != 0:
-            host.run("docker", "compose", "exec", "-T", "flush", "touch", "/tmp/stop-probe")
-        probe.join()
-        used = usage.stop()
-        if load.returncode != 0:
-            raise SystemExit(f"k6 failed with {load.returncode}")
+        finished = False
+        try:
+            subprocess.run(
+                [args.k6, "run", "--quiet", "--no-usage-report", "--summary-export", str(summary),
+                 *options, str(HERE / "load.js")],
+                check=True, stdout=subprocess.DEVNULL,
+                env={**os.environ, "SSL_CERT_FILE": str(authority)},
+            )  # fmt: skip
+            finished = True
+        finally:
+            if not finished:
+                host.run(*in_flush, "touch", "/tmp/stop-probe")
+            probe.join()
+            used = usage.stop()
         metrics = json.loads(summary.read_text())["metrics"]
     after = json.loads(python(host, "check.py"))
 
