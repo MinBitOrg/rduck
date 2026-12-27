@@ -14,7 +14,7 @@ product itself runs the P-2 load.
 | Load generator to API | TLS up to the proxy, on the same machine as the API |
 | API to gateway | TLS with a certificate on both sides, between two listeners in the proxy |
 | API, flush job and compaction to PostgreSQL | TLS |
-| Services to the proxy, and to the storage server | Nothing: this traffic stays inside the machine |
+| API to the proxy, the proxy to the API and the gateway, and all services to the storage server | Nothing: this traffic stays inside the machine |
 
 One proxy plays both ends of the gateway connection. That measures the cost of the encryption, but
 it would not protect a gateway on another machine.
