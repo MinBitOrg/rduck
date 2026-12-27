@@ -1,0 +1,34 @@
+# What the gateway knows on its first start: one reader, two DuckDB nodes.
+# These passwords protect generated data on a machine that is thrown away.
+apiVersion: quack-on-demand/v1
+kind: ConfigManifest
+exportedAt: "1970-01-01T00:00:00Z"
+exportedFrom: { managerVersion: step4, hostname: step4 }
+tenants:
+  - name: retail
+    displayName: Retail
+    tenantDbs:
+      - name: retail_lake
+        dataPath: s3://lake/
+        defaultDatabase: retail_lake
+        defaultSchema: main
+    pools:
+      - name: bi
+        tenantDb: retail_lake
+        roleDistribution: { writeonly: 0, readonly: 2, dual: 0 }
+roles:
+  - tenant: retail
+    name: reader
+    description: Reads what the dashboards need
+    permissions:
+      - { catalog: retail_lake, schema: main, table: targets, verb: RO }
+      - { catalog: retail_lake, schema: main, table: actuals_monthly, verb: RO }
+groups: []
+users:
+  - tenant: retail
+    username: ana
+    password: Ana-pass-123
+    kind: user
+    roles: [reader]
+    poolGrants:
+      - { pool: bi }
