@@ -72,7 +72,7 @@ The requirements say the first release should be the narrowest path that saves a
 - The dashboard compares targets with actuals.
 - Users create tokens for BI tools and DuckDB clients. We test one real BI tool, which step 4 did not.
 
-**This release waits for quack-on-demand 0.19.1.** On 25 December only a test build of it (`0.19.1-SNAPSHOT`) was available. No earlier release needs the gateway. If 0.19.1 is late, 0.3 and 0.4 swap places.
+**This release uses quack-on-demand 0.20.0 or later.** It came out on 27 December 2026 with the two security fixes we were waiting for. The gateway tests from step 4 must pass on it first.
 
 ### 0.4 Run it on a server
 
@@ -163,7 +163,7 @@ I moved nightly runs from 0.1 to 0.2, because 0.1 has no earlier release to comp
 
 | Event | What we do |
 | --- | --- |
-| quack-on-demand 0.19.1 is late | Swap 0.3 and 0.4 |
+| The gateway tests fail on quack-on-demand 0.20.0 | Swap 0.3 and 0.4 |
 | It fails our tests, or its maintainer stops | Build our own thin gateway, as ADR-0008 says. Expect at least one extra release |
 | DuckDB 2.0.2, [planned for 13 January 2027](https://duckdb.org/release_calendar.html) | Test it during 0.1 and pin it if it passes |
 | DuckDB 2.1, planned for the first half of 2027 | Test it in CI, and stay on 2.0 LTS for all 0.x releases unless we need something from it |

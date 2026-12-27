@@ -301,7 +301,7 @@ The trend page, competitor runs and browser tests follow with the features they 
 | --- | --- |
 | Variation on the rented servers is unknown | Measured in the reference run, with the first release. Until then the 10% rule is unproven |
 | Hetzner changes prices or processors | Every result records both. A change of processor starts a new trend line |
-| quack-on-demand 0.19.1 | Its release notes were [merged today](https://github.com/starlake-ai/qod/pull/548), but I could not confirm a release. Rerun the gateway tests when it is out |
+| quack-on-demand 0.20.0 | Released on 27 December 2026. Rerun the gateway tests before 0.3 |
 | The Rattle toolchain image is untested | Until it exists, KER-1's comparison can't run, so the kernel requirement stays open |
 | Tools in the code quality table | Chosen from general knowledge, not tested together here |
 

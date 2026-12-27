@@ -15,5 +15,5 @@ no feature that only this product has.
 ## Consequences
 
 - One person maintains quack-on-demand. If it stops, we write a thin gateway ourselves.
-- We release nothing on 0.19.0, because fixes for two security problems were planned for 0.19.1.
+- We release nothing on 0.19.0, because of two security problems. Version 0.20.0 fixes them.
 - The gateway arrives in release 0.3.

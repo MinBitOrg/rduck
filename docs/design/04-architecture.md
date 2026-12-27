@@ -62,9 +62,11 @@ DuckLake's inlining doesn't rescue option B. Simple appends stayed at about 95 p
 
 We learned these from two 5-minute runs that failed their latency limits.
 
-1. **Compact every minute, including files with a single deleted row.** With a small tolerance, files piled up from 30 to 56 and dashboards slowed until requests timed out.
+1. **Compact every minute, including files with a single deleted row.** This includes the small table that holds the flush position. With a small tolerance, files piled up from 30 to 56 and dashboards slowed until requests timed out.
 2. **Keep old lake files longer than the longest query.** Deleting them after 5 seconds broke 7 running dashboards. 10 minutes worked. The final value should exceed the gateway's query time limit.
 3. **Open a small, fixed set of gateway connections when the API starts.** Each login costs about 0.4 seconds, and many at once overloaded the gateway.
+4. **Compact halfway between two flushes.** Found on 27 December 2026: when both jobs started in the same second, the flush won every time, and compaction never finished its first step.
+5. **The flush must never replace a newer version with an older one.** Transaction ids don't follow the order of the versions, so an older version can arrive in a later batch. The merge compares versions.
 
 ## Decision 2: gateway (ADR-0008)
 
@@ -85,7 +87,7 @@ Tested with quack-on-demand 0.19.0, two DuckDB nodes and our existing lake.
 **Risks:**
 
 - One person wrote at least 280 of its last 300 commits. Our fallback is our own thin gateway, so the API should use only plain SQL over Quack and no features specific to this product.
-- It moves fast. Its changelog lists fixes for two security problems in the version we tested: admin sessions outliving a locked account, and two databases sharing one data folder. The fixes are planned for 0.19.1, **which was not released on 24 December**. We can develop on 0.19.0, but no RattleDuck release should ship with it. When 0.19.1 is out, we pin it and rerun these tests.
+- It moves fast. Its changelog lists fixes for two security problems in the version we tested: admin sessions outliving a locked account, and two databases sharing one data folder. Version 0.20.0, released on 27 December 2026, has both fixes. We can develop on 0.19.0, but no RattleDuck release should ship with it. We pin 0.20.0 or later and rerun these tests before release 0.3.
 - Its database holds the storage keys and catalog password, so backups of that database must be protected like secrets.
 
 ## Decision 3: core language (ADR-0009)
@@ -273,7 +275,7 @@ I suggest fixing the limits after a 30-minute run on the real reference server.
 
 | Topic | Status |
 | --- | --- |
-| quack-on-demand 0.19.1 | Rerun the gateway tests when it is released |
+| quack-on-demand 0.20.0 | Released on 27 December 2026 with both security fixes. The load runs on it (`bench/step4`). Rerun the other gateway tests before 0.3 |
 | A real BI tool through the gateway | Not tested |
 | Performance limits | Fix them after a 30-minute run on the reference server |
 | Copying the lake files in a backup | Not tested |
