@@ -177,27 +177,27 @@ def main() -> None:
         "writes": [{"RATE": str(n)} for n in args.rate],
         "users": [{"USERS": str(n)} for n in args.users],
     }[args.load]
-    runs = []
+    commit = subprocess.run(
+        ["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True
+    ).stdout.strip()
+    k6 = subprocess.run([args.k6, "version"], capture_output=True, text=True).stdout.split()[1]
+    runs: list[dict[str, Any]] = []
+    report = {
+        "commit": commit,
+        "project_machine": host.describe(),
+        "load_on_same_machine": args.ssh is None,
+        "load_generator": {"k6": k6, "platform": platform.platform()},
+        "images": sorted(set(host.run("docker", "compose", "config", "--images").split())),
+        "runs": runs,
+    }
     for level in levels:
         result = run_k6(host, args, args.load, **level)
         runs.append(result)
         print(json.dumps({k: v for k, v in result.items() if k not in ("started", "load")}))
+        if args.out:  # after every level, so that a crash at a higher one keeps the others
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(json.dumps(report, indent=2) + "\n")
 
-    if args.out:
-        commit = subprocess.run(
-            ["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True
-        ).stdout.strip()
-        k6 = subprocess.run([args.k6, "version"], capture_output=True, text=True).stdout.split()[1]
-        report = {
-            "commit": commit,
-            "project_machine": host.describe(),
-            "load_on_same_machine": args.ssh is None,
-            "load_generator": {"k6": k6, "platform": platform.platform()},
-            "images": sorted(set(host.run("docker", "compose", "config", "--images").split())),
-            "runs": runs,
-        }
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(report, indent=2) + "\n")
     # P-3 is a gate. The other loads look for the limit, so going past it is a result.
     if args.load == "conflict" and any(run["problems"] for run in runs):
         sys.exit(1)

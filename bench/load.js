@@ -8,12 +8,16 @@
 // the waiting time shows up in the results.
 
 import exec from "k6/execution";
+import { SharedArray } from "k6/data";
 import http from "k6/http";
 import { Counter, Trend } from "k6/metrics";
 
 const { LOAD, URL, PASSWORD, TRAFFIC } = __ENV;
 const SECONDS = Number(__ENV.SECONDS);
-const EDITS = TRAFFIC ? open(TRAFFIC).trim().split("\n").map((line) => JSON.parse(line)) : [];
+// Shared, because thousands of virtual users with a copy each need more memory than the machine has.
+const EDITS = new SharedArray("edits", () =>
+  open(TRAFFIC).trim().split("\n").map((line) => JSON.parse(line)),
+);
 
 const accepted = new Counter("accepted");
 const refused = new Counter("refused");
@@ -29,7 +33,7 @@ function fixedSchedule(perSecond) {
     timeUnit: "10s",
     duration: `${SECONDS}s`,
     preAllocatedVUs: Math.max(20, Math.round(perSecond / 2)),
-    maxVUs: Math.max(100, Math.round(perSecond * 5)),
+    maxVUs: Math.max(100, Math.round(perSecond * 2)),
   };
 }
 

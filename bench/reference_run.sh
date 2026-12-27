@@ -5,7 +5,7 @@
 #   HCLOUD_TOKEN=... bench/reference_run.sh
 #
 # Needs the hcloud command and ssh. The commit must be on GitHub. Results go to bench/results.
-# It takes about two and a half hours, and gives up after HOURS (4). The servers are deleted when
+# It takes about two hours, and gives up after HOURS (4). The servers are deleted when
 # the script ends, also after an error or Ctrl-C. Keep this machine awake and online: if it stops,
 # nobody deletes the servers, and they cost money until they are gone, even when switched off.
 set -euo pipefail
